@@ -170,6 +170,10 @@ function ManageConnections(): ReactElement {
 
   const untagged = visibleConnections?.filter((connection) => !connection?.tags?.length);
 
+  const isConnected = (record: ListenerRecord): boolean =>
+    !!record?.id && !!statuses[record.id as string]?.listening;
+  const active = visibleConnections.filter(isConnected);
+
   return (
     <>
       <ExportDialog exportFile={exportFile} onClose={() => setExportFile(null)} />
@@ -260,6 +264,32 @@ function ManageConnections(): ReactElement {
                 <Typography variant="subtitle2" sx={{ p: 2 }}>
                   No connections match “{filter.trim()}”.
                 </Typography>
+              )}
+              {(!filtering || active.length > 0) && (
+                <VirtualFolderRow
+                  folderName="Active Connections"
+                  totalListeners={active.length}
+                  connectedListeners={active.length}
+                  forceOpen={filtering}
+                  defaultOpen
+                >
+                  {active.length === 0 && (
+                    <Typography variant="subtitle2" sx={{ px: 2, py: 1.5 }}>
+                      No connections are active right now.
+                    </Typography>
+                  )}
+                  {active.map((record) => {
+                    return (
+                      <ConnectionRow
+                        key={"connectionRowActive" + record.id}
+                        folderName="Active Connections"
+                        connection={record}
+                        connected
+                        port={statuses[record.id as string]?.listenAddr || ""}
+                      />
+                    );
+                  })}
+                </VirtualFolderRow>
               )}
               {folderNames.map((folderName) => {
                 const folderConns = visibleConnections.filter(

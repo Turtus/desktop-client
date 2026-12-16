@@ -11,6 +11,8 @@ type VirtualFolderProps = {
   connectedListeners: number;
   /** Keeps the folder expanded regardless of the toggle, e.g. while filtering. */
   forceOpen?: boolean;
+  /** Whether the folder starts expanded; the user can still collapse it. */
+  defaultOpen?: boolean;
   children: React.ReactNode;
 };
 
@@ -19,9 +21,10 @@ const VirtualFolderRow: React.FC<VirtualFolderProps> = ({
   totalListeners,
   connectedListeners,
   forceOpen = false,
+  defaultOpen = false,
   children,
 }: PropsWithChildren<VirtualFolderProps>): ReactElement => {
-  const [open, setOpen] = React.useState<boolean>(false);
+  const [open, setOpen] = React.useState<boolean>(defaultOpen);
   const expanded = open || forceOpen;
 
   const toggleOpen = () => {
