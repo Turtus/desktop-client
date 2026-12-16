@@ -138,7 +138,7 @@ const ConnectionRow: React.FC<ConnectionRowProps> = ({
                     sx={{
                       cursor: "pointer",
                       "&:hover": {
-                        color: "#6E43E8",
+                        color: "primary.main",
                       },
                     }}
                   >
@@ -153,7 +153,7 @@ const ConnectionRow: React.FC<ConnectionRowProps> = ({
                       marginLeft: "5px",
                       cursor: "pointer",
                       "&:hover": {
-                        color: "#6E43E8",
+                        color: "primary.main",
                       },
                     }}
                   >

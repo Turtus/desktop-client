@@ -1,6 +1,6 @@
 import { join } from "path";
 
-import { BrowserWindow } from "electron";
+import { BrowserWindow, nativeTheme } from "electron";
 
 import { getAssetPath } from "./binaries";
 import MenuBuilder from "./menu";
@@ -10,6 +10,7 @@ const createWindow = (): BrowserWindow | null => {
     show: true,
     width: 1024,
     height: 728,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? "#202020" : "#FBFBFB",
     icon: getAssetPath("icon.png"),
     webPreferences: {
       contextIsolation: true,

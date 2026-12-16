@@ -1,13 +1,13 @@
-import { styled, TextField } from "@mui/material";
+import { alpha, styled, TextField } from "@mui/material";
 
-const TextArea = styled(TextField)({
+const TextArea = styled(TextField)(({ theme }) => ({
   "& div.MuiFilledInput-root": {
-    background: `rgba(110, 67, 232, 0.05)`,
+    background: alpha(theme.palette.primary.main, 0.08),
     padding: `0px`,
     marginTop: `10px`,
     display: `flex`,
     flexFlow: `row nowrap`,
-    boxShadow: `0 0 0 1px rgb(63 63 68 / 5%), 0 1px 2px 0 rgb(63 63 68 / 15%)`,
+    boxShadow: `0 0 0 1px ${theme.palette.divider}`,
 
     "& div.MuiFilledInput-root": {
       margin: `2px 0px 0px 6px`,
@@ -28,5 +28,5 @@ const TextArea = styled(TextField)({
   "& div.MuiFilledInput-underline:after": {
     border: `0px`,
   },
-});
+}));
 export default TextArea;

@@ -3,14 +3,21 @@ import { createFilterOptions } from "@mui/material/useAutocomplete";
 import { FC, useEffect, useState } from "react";
 import { Search } from "react-feather";
 
+import type { AppearanceMode } from "../../shared/appearance";
 import { GET_ALL_RECORDS, VIEW } from "../../shared/constants";
 import { ipcRenderer } from "../../shared/electron";
 import { Record as ListenerRecord } from "../../shared/pb/types";
 import { byConnectionName } from "../../shared/sorting";
 import Logo from "../icons/Logo";
+import ThemeMenu from "./ThemeMenu";
 import TopTabs from "./TopTabs";
 
-const TopBar: FC = () => {
+type TopBarProps = {
+  mode: AppearanceMode;
+  onThemeChange: (mode: AppearanceMode) => void;
+};
+
+const TopBar: FC<TopBarProps> = ({ mode, onThemeChange }) => {
   const [connections, setConnections] = useState([] as ListenerRecord[]);
   const [filter, setFilter] = useState("");
 
@@ -39,7 +46,14 @@ const TopBar: FC = () => {
   }, []);
 
   return (
-    <AppBar position="sticky">
+    <AppBar
+      position="sticky"
+      sx={(theme) => ({
+        backgroundColor: theme.palette.mode === "dark" ? "background.paper" : "primary.main",
+        color: theme.palette.mode === "dark" ? "text.primary" : "primary.contrastText",
+        backgroundImage: "none",
+      })}
+    >
       <Toolbar>
         {/* The Toolbar is a flex row, so the container needs an explicit width
             to span it -- otherwise it shrinks to its content and the search
@@ -52,6 +66,19 @@ const TopBar: FC = () => {
             <Autocomplete
               id="search"
               sx={{
+                "& .MuiInputBase-root": { color: "inherit" },
+                "& .MuiAutocomplete-popupIndicator, & .MuiAutocomplete-clearIndicator": {
+                  color: "inherit",
+                },
+                "& .MuiOutlinedInput-notchedOutline": { borderColor: "currentColor", opacity: 0.5 },
+                "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "currentColor",
+                  opacity: 1,
+                },
+                "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "currentColor",
+                  opacity: 1,
+                },
                 "& .MuiAutocomplete-popupIndicatorOpen": {
                   transform: "none",
                 },
@@ -89,7 +116,7 @@ const TopBar: FC = () => {
                 }
               }}
               onChange={handleChange}
-              popupIcon={<Search color="white" />}
+              popupIcon={<Search />}
               renderInput={(params) => (
                 <TextField
                   {...params}
@@ -100,6 +127,9 @@ const TopBar: FC = () => {
                 />
               )}
             />
+          </Grid>
+          <Grid size="auto" sx={{ ml: 1 }}>
+            <ThemeMenu mode={mode} onChange={onThemeChange} />
           </Grid>
         </Grid>
       </Toolbar>

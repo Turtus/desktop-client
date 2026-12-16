@@ -543,11 +543,15 @@ function ConnectionView(): ReactElement {
                       container
                       key={log.id}
                       size={12}
-                      sx={{ alignItems: "center", borderTop: "1px solid #E3E3E3" }}
+                      sx={{ alignItems: "center", borderTop: 1, borderColor: "divider" }}
                     >
                       <Grid size={2}>
-                        {log.status === "info" && <Info style={{ color: "blue" }} />}
-                        {log.status === "error" && <AlertTriangle style={{ color: "orange" }} />}
+                        {log.status === "info" && (
+                          <Box component={Info} sx={{ color: "info.main" }} />
+                        )}
+                        {log.status === "error" && (
+                          <Box component={AlertTriangle} sx={{ color: "warning.main" }} />
+                        )}
                       </Grid>
                       <Grid size={4}>
                         <Typography>{log.date}</Typography>

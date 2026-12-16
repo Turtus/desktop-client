@@ -1,3 +1,5 @@
+import type { AppearanceMode, AppearanceState } from "../shared/appearance";
+
 interface ElectronAPI {
   ipcRenderer: {
     send: (channel: string, ...args: any[]) => void;
@@ -8,6 +10,11 @@ interface ElectronAPI {
   };
   clipboard: {
     writeText: (text: string) => void;
+  };
+  appearance: {
+    get: () => Promise<AppearanceState>;
+    setMode: (mode: AppearanceMode) => Promise<AppearanceState>;
+    onChange: (callback: (state: AppearanceState) => void) => () => void;
   };
   platform: string;
 }

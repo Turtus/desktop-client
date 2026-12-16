@@ -46,6 +46,7 @@ import {
   FetchRoutesRequest,
 } from "../shared/pb/api";
 import Helper from "../trayMenu/helper";
+import { registerAppearanceHandlers } from "./appearance";
 import { start } from "./cli";
 import createWindow from "./window";
 
@@ -128,6 +129,7 @@ async function init(): Promise<void> {
     new AppUpdater();
   }
 
+  registerAppearanceHandlers();
   mainWindow = createWindow();
   const rendererIndexPath = join(__dirname, "../renderer/index.html");
   if (process.env.ELECTRON_RENDERER_URL) {

@@ -3,13 +3,14 @@ import jssPreset from "@mui/styles/jssPreset";
 import StylesProvider from "@mui/styles/StylesProvider";
 import { create } from "jss";
 import { SnackbarProvider } from "notistack";
-import { FC, useEffect } from "react";
+import { FC, useEffect, useMemo } from "react";
 import { HashRouter, Outlet, Route, Routes, useNavigate, Navigate } from "react-router-dom";
 
 import { THEMES } from "../shared/constants";
 import { ipcRenderer } from "../shared/electron";
-import createCustomTheme, { ThemeConfig } from "../shared/theme";
+import createCustomTheme from "../shared/theme";
 import SnackbarCloseButton from "./components/SnackbarCloseButton";
+import { useAppearance } from "./hooks/use-appearance";
 import ConnectForm from "./pages/ConnectForm";
 import ConnectionView from "./pages/ConnectionView";
 import Layout from "./pages/Layout";
@@ -33,16 +34,22 @@ const RouteListener: FC = () => {
 
 const jss = create({ plugins: [...jssPreset().plugins] });
 
-const defaultSettings: ThemeConfig = {
-  responsiveFontSizes: true,
-  theme: THEMES.LIGHT,
-};
-
 const App: FC = () => {
+  const { appearance, setMode } = useAppearance();
+  const theme = useMemo(
+    () =>
+      createCustomTheme({
+        responsiveFontSizes: true,
+        theme: appearance.dark ? THEMES.DARK : THEMES.LIGHT,
+        accent: appearance.accent,
+      }),
+    [appearance.dark, appearance.accent],
+  );
+
   return (
     <StyledEngineProvider injectFirst>
-      <ThemeProvider theme={createCustomTheme(defaultSettings)}>
-        <CssBaseline />
+      <ThemeProvider theme={theme}>
+        <CssBaseline enableColorScheme />
         <StylesProvider jss={jss}>
           <SnackbarProvider
             anchorOrigin={{
@@ -56,7 +63,7 @@ const App: FC = () => {
             <HashRouter>
               <Routes>
                 <Route element={<RouteListener />}>
-                  <Route element={<Layout />}>
+                  <Route element={<Layout mode={appearance.mode} onThemeChange={setMode} />}>
                     <Route path="/" element={<Navigate to="/manage" replace />} />
                     <Route path="/manage" element={<ManageConnections />} />
                     <Route path="/loadForm" element={<LoadForm />} />
