@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   windows:
+    if: github.repository == 'Turtus/desktop-client' && github.ref == 'refs/heads/main'
     runs-on: windows-latest
     timeout-minutes: 30
     env:
@@ -43,12 +44,79 @@ jobs:
           $hash = Get-FileHash -Path $installer.FullName -Algorithm SHA256
           "$($hash.Hash.ToLowerInvariant())  $($installer.Name)" | Set-Content -Encoding ascii "$($installer.FullName).sha256"
 
-      - name: Upload installer
+      - name: Upload intermediate unsigned build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: windows-x64-unsigned-build
+          path: |
+            release/*.exe
+            release/*.exe.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  attest:
+    needs: windows
+    if: github.repository == 'Turtus/desktop-client' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Download intermediate build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-x64-unsigned-build
+          path: release
+
+      - name: Check installer integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          shopt -s nullglob
+          installers=( *.exe )
+          checksums=( *.exe.sha256 )
+          [[ "${#installers[@]}" -eq 1 && "${#checksums[@]}" -eq 1 ]]
+          [[ "${checksums[0]}" == "${installers[0]}.sha256" ]]
+          sha256sum --check --strict -- "${checksums[0]}"
+
+      - name: Sign installer provenance
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/*.exe
+
+      - name: Verify signature and exact source commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTESTATION_BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          cp -- "$ATTESTATION_BUNDLE" release/installer.attestation.jsonl
+          installers=( release/*.exe )
+          gh attestation verify "${installers[0]}" \
+            --repo Turtus/desktop-client \
+            --bundle release/installer.attestation.jsonl \
+            --cert-identity 'https://github.com/Turtus/desktop-client/.github/workflows/windows-installer.yml@refs/heads/main' \
+            --source-ref refs/heads/main \
+            --source-digest "$GITHUB_SHA" \
+            --deny-self-hosted-runners \
+            --format json > "$RUNNER_TEMP/verified-attestation.json"
+          jq -e 'length > 0 and all(.[]; (.verificationResult.signature.certificate.sourceRepositoryIdentifier | tostring) == "1421919333")' \
+            "$RUNNER_TEMP/verified-attestation.json"
+          echo "Verified installer provenance for $GITHUB_SHA"
+
+      - name: Upload verified installer and signature
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: pomerium-desktop-windows-x64
           path: |
             release/*.exe
             release/*.exe.sha256
+            release/installer.attestation.jsonl
           if-no-files-found: error
           retention-days: 30
