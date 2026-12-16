@@ -8,8 +8,11 @@ function TopTabs(): ReactElement {
   return (
     <AppBar
       position="sticky"
-      color="secondary"
+      color="transparent"
       sx={{
+        backgroundColor: "background.paper",
+        color: "text.primary",
+        backgroundImage: "none",
         "& .MuiToolbar-regular": {
           minHeight: 0,
         },

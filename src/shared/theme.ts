@@ -1,7 +1,13 @@
 import "@fontsource/dm-sans";
-import * as colors from "@mui/material/colors";
-import { createTheme, responsiveFontSizes, ThemeOptions, Theme } from "@mui/material/styles";
-import _ from "lodash";
+import {
+  createTheme,
+  darken,
+  getContrastRatio,
+  lighten,
+  responsiveFontSizes,
+  Theme,
+  ThemeOptions,
+} from "@mui/material/styles";
 
 import { THEMES } from "./constants";
 import { softShadows, strongShadows } from "./shadows";
@@ -10,6 +16,7 @@ import typography from "./typography";
 export interface ThemeConfig {
   responsiveFontSizes?: boolean;
   theme: string;
+  accent?: string | null;
 }
 
 const baseOptions: ThemeOptions = {
@@ -62,7 +69,7 @@ const baseOptions: ThemeOptions = {
     MuiBackdrop: {
       styleOverrides: {
         root: {
-          backgroundColor: "rgba(68, 56, 102, 0.8)",
+          backgroundColor: "rgba(0, 0, 0, 0.65)",
         },
       },
     },
@@ -116,94 +123,59 @@ const baseOptions: ThemeOptions = {
   },
 };
 
-const getDesignTokens = (mode: string) => {
-  if (mode === THEMES.LIGHT) {
-    return {
-      mode: THEMES.LIGHT,
-      overrides: {
-        MuiTooltip: {
-          tooltip: {
-            fontSize: "1em",
-            color: "#6F43E7",
-            backgroundColor: "#ECE5FF",
-          },
-        },
-        MuiInputBase: {
-          input: {
-            "&::placeholder": {
-              opacity: 1,
-              color: colors.blueGrey[600],
-            },
-          },
-        },
-      },
-      palette: {
-        mode: "light",
-        action: {
-          active: "#39256C",
-        },
-        background: {
-          default: "#FBFBFB",
-          dark: "#FBFBFB",
-          paper: colors.common.white,
-        },
-        primary: {
-          main: "#6F43E7",
-        },
-        secondary: {
-          main: colors.common.white,
-        },
-      },
-      shadows: softShadows,
-    };
+// Keep the Windows accent hue, but adjust its brightness for readable text and controls.
+export function accessibleAccent(accent: string, dark: boolean): string {
+  const surface = dark ? "#2B2B2B" : "#FBFBFB";
+  if (getContrastRatio(accent, surface) >= 4.5) return accent;
+  for (let step = 1; step <= 10; step++) {
+    const color = dark ? lighten(accent, step / 10) : darken(accent, step / 10);
+    if (getContrastRatio(color, surface) >= 4.5) return color;
   }
-  return {
-    mode: THEMES.DARK,
-    overrides: {
-      MuiTooltip: {
-        tooltip: {
-          fontSize: "1em",
-          color: "#ECE5FF",
-          backgroundColor: "#6F43E7",
-        },
-      },
-    },
-    palette: {
-      mode: "dark",
-      action: {
-        active: "#49AAA1",
-      },
-      text: {
-        secondary: "rgba(255,255,255,0.9)",
-      },
-      background: {
-        default: "#1a1a1a",
-        paper: "#262626",
-        dark: "#1a1a1a",
-      },
-      primary: {
-        main: "#6F43E7",
-        light: "#ECE5FF",
-        dark: "#39256C",
-      },
-
-      secondary: {
-        main: "#49AAA1",
-      },
-    },
-    shadows: strongShadows,
-  };
-};
+  return dark ? "#FFFFFF" : "#000000";
+}
 
 const createCustomTheme = (config: ThemeConfig): Theme => {
-  const themeOptions = getDesignTokens(config.theme);
-  let customTheme = createTheme(_.merge({}, baseOptions, themeOptions));
+  const dark = config.theme === THEMES.DARK;
+  const accent = accessibleAccent(config.accent ?? (dark ? "#B7A1F3" : "#6F43E7"), dark);
+  const contrastText = getContrastRatio(accent, "#FFFFFF") >= 4.5 ? "#FFFFFF" : "#000000";
+  const secondaryText = dark ? "#C7C7C7" : "#666666";
+
+  let customTheme = createTheme({
+    ...baseOptions,
+    palette: {
+      mode: dark ? "dark" : "light",
+      action: { active: secondaryText },
+      text: { secondary: secondaryText },
+      background: {
+        default: dark ? "#202020" : "#FBFBFB",
+        paper: dark ? "#2B2B2B" : "#FFFFFF",
+      },
+      primary: { main: accent, contrastText },
+      secondary: {
+        main: dark ? "#3A3A3A" : "#FFFFFF",
+        contrastText: dark ? "#FFFFFF" : "#222222",
+      },
+    },
+    typography: {
+      ...typography,
+      subtitle2: { ...typography.subtitle2, color: secondaryText },
+    },
+    shadows: dark ? strongShadows : softShadows,
+    components: {
+      ...baseOptions.components,
+      MuiTooltip: {
+        styleOverrides: {
+          tooltip: { fontSize: "1em" },
+        },
+      },
+    },
+  } satisfies ThemeOptions);
 
   if (config.responsiveFontSizes) {
     customTheme = responsiveFontSizes(customTheme);
   }
 
-  return customTheme as Theme;
+  return customTheme;
 };
 
 export default createCustomTheme;

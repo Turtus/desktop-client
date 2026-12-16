@@ -2,12 +2,18 @@ import { Box } from "@mui/material";
 import { FC } from "react";
 import { Outlet } from "react-router-dom";
 
+import type { AppearanceMode } from "../../shared/appearance";
 import TopBar from "../components/TopBar";
 
-const Layout: FC = () => {
+type LayoutProps = {
+  mode: AppearanceMode;
+  onThemeChange: (mode: AppearanceMode) => void;
+};
+
+const Layout: FC<LayoutProps> = ({ mode, onThemeChange }) => {
   return (
     <>
-      <TopBar />
+      <TopBar mode={mode} onThemeChange={onThemeChange} />
       <Outlet />
       <Box sx={{ mt: 3, flexGrow: 1 }} />
     </>
