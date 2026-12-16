@@ -7,6 +7,7 @@ import {
   Grid,
   InputLabel,
   MenuItem,
+  SelectChangeEvent,
   Select,
   Stack,
   Switch,
@@ -90,7 +91,7 @@ const ConnectForm: FC<Props> = () => {
       ipcRenderer.removeAllListeners(GET_RECORDS);
       ipcRenderer.removeAllListeners(GET_UNIQUE_TAGS);
     };
-  }, []);
+  }, [connectionID, enqueueSnackbar]);
 
   const saveName = (value: string): void => {
     setConnection({
@@ -195,9 +196,10 @@ const ConnectForm: FC<Props> = () => {
                     <InputLabel id="protocol-label">Protocol</InputLabel>
                     <Select
                       labelId="protocol-label"
-                      id="demo-simple-select"
+                      id="protocol-select"
+                      size="small"
                       value={connection?.protocol === Protocol.UDP ? "UDP" : "TCP"}
-                      label="Age"
+                      label="Protocol"
                       onChange={handleChangeProtocol}
                     >
                       <MenuItem value="TCP">TCP</MenuItem>

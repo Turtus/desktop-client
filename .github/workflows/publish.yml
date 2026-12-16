@@ -15,16 +15,22 @@ jobs:
       pull-requests: read
     runs-on: ${{ matrix.os }}
 
+    # Serialize publish runs so overlapping pushes can't each find no
+    # release and create separate drafts for the same version (#622).
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+
     strategy:
       matrix:
         os: [macos-latest]
 
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .tool-versions
 
@@ -33,7 +39,7 @@ jobs:
           npm ci
 
       - name: Import Apple CSC
-        uses: apple-actions/import-codesign-certs@5142e029c445c10ffc7149d172e540235a065466
+        uses: apple-actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c # v7.2.0
         with:
           p12-file-base64: ${{ secrets.APPLE_APP_CSC }}
           p12-password: ${{ secrets.APPLE_APP_CSC_PASSWORD }}
@@ -44,6 +50,26 @@ jobs:
           key_path=~/private_keys/AuthKey_${{ secrets.APPLE_ID }}.p8
           echo "${{ secrets.APPLE_ID_KEY }}" > "$key_path"
           echo "APPLE_API_KEY_PATH=$key_path" >> "$GITHUB_ENV"
+
+      # electron-builder creates the release on first upload if it doesn't
+      # exist, but parallel uploads race and can create duplicate drafts
+      # that split the assets (#622). Create it up front so every upload
+      # finds the same release. Skip if any release (draft or published)
+      # already uses the tag, so pushes after a release don't add drafts.
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.github_token }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          tag="v${version}"
+          existing="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/releases" \
+            --jq ".[] | select(.tag_name == \"${tag}\") | .id")"
+          if [ -n "$existing" ]; then
+            echo "Release for ${tag} already exists (${existing//$'\n'/, }), skipping"
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" \
+              --title "$version" --notes ""
+          fi
 
       - name: Release
         env:

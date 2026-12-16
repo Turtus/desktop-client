@@ -26,7 +26,7 @@ interface DataPointProps {
 
 function DataPoint({ children, title }: React.PropsWithChildren<DataPointProps>) {
   return (
-    <Grid container sx={{ alignItems: "stretch" }} spacing={1}>
+    <Grid container spacing={1} sx={{ alignItems: "stretch" }}>
       <Grid size={4}>
         <Typography sx={{ fontWeight: "bold" }} variant="h6">
           {title}

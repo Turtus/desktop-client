@@ -1,10 +1,10 @@
 import { Grid, Typography, SvgIcon, Divider, Container, Tooltip, Box } from "@mui/material";
-import React, { FC, ReactElement, ReactFragment, ReactNode } from "react";
+import { FC, ReactElement, ReactNode } from "react";
 import { HelpCircle } from "react-feather";
 
 type FieldWrapperProps = {
   label: string;
-  description: ReactFragment;
+  description: ReactNode;
   children: ReactNode;
 };
 
@@ -17,13 +17,13 @@ const FieldWrapper: FC<FieldWrapperProps> = ({
     <Container maxWidth={false} disableGutters sx={{ p: 2 }}>
       <Grid container sx={{ mb: 1 }}>
         <Grid
-          size={4}
           sx={{
             width: "260px",
             paddingRight: 2,
             display: `flex`,
             flexFlow: `row wrap`,
           }}
+          size={4}
         >
           <Typography variant="body1">{label}</Typography>
           <Box

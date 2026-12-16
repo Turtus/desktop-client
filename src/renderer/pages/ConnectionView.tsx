@@ -159,7 +159,7 @@ function ConnectionView(): ReactElement {
     return () => {
       ipcRenderer.removeListener(EXPORT, listener);
     };
-  }, []);
+  }, [enqueueSnackbar]);
 
   useEffect(() => {
     ipcRenderer.on(LISTENER_STATUS, (_, args) => {
@@ -210,7 +210,7 @@ function ConnectionView(): ReactElement {
       ipcRenderer.removeAllListeners(LISTENER_STATUS);
       ipcRenderer.removeAllListeners(LISTENER_LOG);
     };
-  }, [connectionID]);
+  }, [connectionID, enqueueSnackbar]);
 
   const filteredLogs =
     (errorFilter && infoFilter) || (!errorFilter && !infoFilter)
@@ -393,7 +393,7 @@ function ConnectionView(): ReactElement {
                       <Typography variant="h6">Client Certificate</Typography>
                     </Grid>
                     <Grid size={8}>
-                      <Stack sx={{ alignItems: "flex-start" }} spacing={1}>
+                      <Stack spacing={1} sx={{ alignItems: "flex-start" }}>
                         {connection?.clientCertFromStore !== undefined && (
                           <Typography variant="subtitle2">
                             Search OS certificate store
@@ -405,7 +405,7 @@ function ConnectionView(): ReactElement {
                           </Typography>
                         )}
                         {connection?.clientCert?.info && (
-                          <Stack direction="row" sx={{ alignItems: "baseline" }} spacing={1}>
+                          <Stack direction="row" spacing={1} sx={{ alignItems: "baseline" }}>
                             <CertDetails
                               open={showDetail}
                               onClose={() => setShowDetail(false)}
@@ -443,7 +443,7 @@ function ConnectionView(): ReactElement {
                 aria-controls="log-content"
                 id="log-header"
               >
-                <Grid container sx={{ alignItems: "center" }}>
+                <Grid container sx={{ width: "100%", alignItems: "center" }}>
                   <Grid size={9}>
                     <Typography variant="h5">Logs</Typography>
                   </Grid>
@@ -542,10 +542,8 @@ function ConnectionView(): ReactElement {
                     <Grid
                       container
                       key={log.id}
-                      sx={{
-                        alignItems: "center",
-                        borderTop: "1px solid #E3E3E3",
-                      }}
+                      size={12}
+                      sx={{ alignItems: "center", borderTop: "1px solid #E3E3E3" }}
                     >
                       <Grid size={2}>
                         {log.status === "info" && <Info style={{ color: "blue" }} />}

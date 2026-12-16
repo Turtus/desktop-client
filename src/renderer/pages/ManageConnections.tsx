@@ -10,7 +10,7 @@ import {
   Typography,
 } from "@mui/material";
 import { useSnackbar } from "notistack";
-import React, { ReactElement, useEffect, useState } from "react";
+import { ReactElement, useEffect, useState } from "react";
 import { Filter, Save, Upload, X } from "react-feather";
 
 import {
@@ -66,7 +66,7 @@ function ManageConnections(): ReactElement {
     return () => {
       ipcRenderer.removeListener(EXPORT, listener);
     };
-  }, []);
+  }, [enqueueSnackbar]);
 
   useEffect(() => {
     ipcRenderer.on(GET_UNIQUE_TAGS, (_, args) => {
@@ -156,7 +156,7 @@ function ManageConnections(): ReactElement {
       ipcRenderer.removeAllListeners(IMPORT);
       ipcRenderer.removeAllListeners(SAVE_RECORD);
     };
-  }, []);
+  }, [enqueueSnackbar]);
 
   // An empty filter leaves the list untouched; otherwise only connections whose
   // title contains the text survive, and folders expand so matches are visible.
