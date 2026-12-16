@@ -30,7 +30,7 @@ function TopTabs(): ReactElement {
           </Grid>
           <Grid>
             <Typography variant="subtitle2">
-              {metadata.desktopVersion}-{metadata.gitHash}
+              КСЮ {metadata.desktopVersion}-{metadata.gitHash}
             </Typography>
           </Grid>
         </Grid>
