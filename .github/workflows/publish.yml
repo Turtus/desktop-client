@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   publish:
+    if: github.repository == 'pomerium/desktop-client'
     permissions:
       contents: write
       issues: read

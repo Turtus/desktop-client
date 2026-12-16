@@ -31,6 +31,8 @@ jobs:
         run: npm ci
 
       - name: Build unsigned Windows x64 installer
+        env:
+          POMERIUM_UPDATE_SEQUENCE: ${{ github.run_number }}
         run: npm run package -- --win --x64
 
       - name: Verify installer and bundled CLI
@@ -41,8 +43,25 @@ jobs:
           $cli = 'release/win-unpacked/resources/assets/bin/pomerium-cli.exe'
           if (!(Test-Path $cli)) { throw "Bundled Pomerium CLI is missing" }
           $installer = $installers[0]
+          if ($installer.Name -ne 'Pomerium-Desktop-Setup.exe') {
+            Move-Item -LiteralPath $installer.FullName -Destination 'release/Pomerium-Desktop-Setup.exe'
+          }
+          $installer = Get-Item 'release/Pomerium-Desktop-Setup.exe'
           $hash = Get-FileHash -Path $installer.FullName -Algorithm SHA256
           "$($hash.Hash.ToLowerInvariant())  $($installer.Name)" | Set-Content -Encoding ascii "$($installer.FullName).sha256"
+          $version = (node -p "require('./package.json').version").Trim()
+          @{
+            schema = 1
+            repository = $env:GITHUB_REPOSITORY
+            channel = 'main'
+            platform = 'win32-x64'
+            sequence = [int64]$env:GITHUB_RUN_NUMBER
+            commit = $env:GITHUB_SHA
+            version = $version
+            asset = $installer.Name
+            bytes = $installer.Length
+            sha256 = $hash.Hash.ToLowerInvariant()
+          } | ConvertTo-Json -Compress | Set-Content -Encoding utf8 'release/update.json'
 
       - name: Upload intermediate unsigned build
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -51,6 +70,7 @@ jobs:
           path: |
             release/*.exe
             release/*.exe.sha256
+            release/update.json
           if-no-files-found: error
           retention-days: 1
 
@@ -110,6 +130,17 @@ jobs:
             "$RUNNER_TEMP/verified-attestation.json"
           echo "Verified installer provenance for $GITHUB_SHA"
 
+      - name: Sign update manifest
+        id: attest_manifest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: release/update.json
+
+      - name: Copy signed update manifest bundle
+        env:
+          MANIFEST_BUNDLE: ${{ steps.attest_manifest.outputs.bundle-path }}
+        run: cp -- "$MANIFEST_BUNDLE" release/update.bundle.json
+
       - name: Upload verified installer and signature
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -118,5 +149,84 @@ jobs:
             release/*.exe
             release/*.exe.sha256
             release/installer.attestation.jsonl
+            release/update.json
+            release/update.bundle.json
           if-no-files-found: error
           retention-days: 30
+
+  verify-updater:
+    needs: attest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .tool-versions
+
+      - name: Install verification dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Download signed installer
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pomerium-desktop-windows-x64
+          path: release
+
+      - name: Verify with the client updater code
+        run: npx --no-install tsx scripts/VerifyUpdate.ts release/update.json release/update.bundle.json release/Pomerium-Desktop-Setup.exe
+
+  publish-update:
+    needs: verify-updater
+    if: github.repository == 'Turtus/desktop-client' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: ksyu-update-publication
+      cancel-in-progress: false
+
+    steps:
+      - name: Download verified release assets
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: pomerium-desktop-windows-x64
+          path: release
+
+      - name: Publish the verified main build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "A newer main commit exists; skipping publication."
+            exit 0
+          fi
+          latest="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '[.[].tagName | select(test("^desktop-main-[1-9][0-9]*$")) | sub("^desktop-main-"; "") | tonumber] | max // 0')"
+          if (( latest >= GITHUB_RUN_NUMBER )); then
+            echo "Equal or newer release already exists; refusing to overwrite."
+            exit 0
+          fi
+          tag="desktop-main-$GITHUB_RUN_NUMBER"
+          version="$(jq -er .version release/update.json)"
+          gh release create "$tag" \
+            release/Pomerium-Desktop-Setup.exe \
+            release/Pomerium-Desktop-Setup.exe.sha256 \
+            release/installer.attestation.jsonl \
+            release/update.json \
+            release/update.bundle.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --latest \
+            --title "КСЮ $version-${GITHUB_SHA:0:7}" \
+            --notes "Verified Windows x64 build from main at $GITHUB_SHA. Sigstore attestations for the installer and update manifest are included. This is a custom fork release, not an official Pomerium release. No Windows Authenticode signature."
