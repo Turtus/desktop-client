@@ -14,6 +14,7 @@ import { Menubar } from "menubar";
 import { getAssetPath, menuIconPath } from "../main/binaries";
 import { UPDATE_LISTENERS } from "../shared/constants";
 import { ListenerStatus, Record } from "../shared/pb/api";
+import { compareTitles } from "../shared/sorting";
 
 export default class Helper {
   records: Record[];
@@ -107,7 +108,10 @@ export default class Helper {
       type: "separator",
     });
 
-    filtered.forEach((rec) => {
+    const sorted = [...filtered].sort((a, b) =>
+      compareTitles(a.conn?.name || "", b.conn?.name || ""),
+    );
+    sorted.forEach((rec) => {
       const iconName = this.statuses[rec.id as string]?.listening
         ? "connected.png"
         : "disconnected.png";
@@ -150,7 +154,7 @@ export default class Helper {
     });
 
     template.push({
-      label: "Manage Connections",
+      label: "Open",
       click() {
         appWindow?.webContents.send("redirectTo", "/manage");
         appWindow?.show();
@@ -161,7 +165,7 @@ export default class Helper {
       type: "separator",
     });
 
-    this.tags.forEach((tag) => {
+    [...this.tags].sort(compareTitles).forEach((tag) => {
       const conns = this.buildFolderSubmenu(this.records.filter((rec) => rec.tags.includes(tag)));
 
       template.push({
