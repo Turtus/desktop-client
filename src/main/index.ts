@@ -6,8 +6,6 @@ import * as grpc from "@grpc/grpc-js";
 import * as Sentry from "@sentry/electron/main";
 import { app, BrowserWindow, dialog, ipcMain, MessageBoxOptions, shell } from "electron";
 import contextMenu from "electron-context-menu";
-import log from "electron-log";
-import { autoUpdater } from "electron-updater";
 import { menubar } from "menubar";
 
 import {
@@ -48,6 +46,7 @@ import {
 import Helper from "../trayMenu/helper";
 import { registerAppearanceHandlers } from "./appearance";
 import { start } from "./cli";
+import { startForkUpdater } from "./fork-updater";
 import createWindow from "./window";
 
 const SentryDSN = "https://56e47edf5a3c437186196bb49bb03c4c@o845499.ingest.sentry.io/6146413";
@@ -59,14 +58,6 @@ Sentry.init({
 let mainWindow: BrowserWindow | null;
 const singleInstanceLock = app.requestSingleInstanceLock();
 let updateStream: grpc.ClientReadableStream<ConnectionStatusUpdate> | undefined;
-
-class AppUpdater {
-  constructor() {
-    log.transports.file.level = "info";
-    autoUpdater.logger = log;
-    autoUpdater.checkForUpdatesAndNotify();
-  }
-}
 
 if (isDev || prodDebug) {
   import("electron-debug")
@@ -124,10 +115,6 @@ async function init(): Promise<void> {
   ]);
   const cliProcess = cli.process;
   const { configClient, listenerClient } = cli;
-
-  if (process.platform === "win32") {
-    new AppUpdater();
-  }
 
   registerAppearanceHandlers();
   mainWindow = createWindow();
@@ -357,6 +344,8 @@ async function init(): Promise<void> {
       cliProcess.kill("SIGINT");
       mainWindow?.close();
     });
+
+    startForkUpdater();
 
     // Auto-start connections marked with autostart flag
     configClient.list({ all: true, ids: [], tags: [] }, (err, res) => {

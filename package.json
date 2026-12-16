@@ -64,7 +64,6 @@
     "electron-is-packaged": "^1.0.2",
     "electron-log": "^5.4.4",
     "electron-store": "^12.0.0",
-    "electron-updater": "^6.8.11",
     "history": "^5.0.0",
     "json-schema": "^0.4.0",
     "menubar": "^9.5.3",
@@ -76,12 +75,14 @@
     "react-feather": "^2.0.9",
     "react-router": "8.5.3",
     "react-router-dom": "7.18.7",
+    "sigstore": "5.0.3",
     "ts-proto": "^2.23.9",
     "usehooks-ts": "^3.1.1",
     "validator": "^13.15.35"
   },
   "devDependencies": {
     "@electron/notarize": "^3.1.2",
+    "@sigstore/rekor-types": "5.0.0",
     "@swc/types": "^0.1.28",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -188,7 +189,7 @@
     ],
     "publish": {
       "provider": "github",
-      "owner": "pomerium",
+      "owner": "Turtus",
       "repo": "desktop-client"
     }
   },
