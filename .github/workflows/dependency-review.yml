@@ -13,6 +13,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # GitHub's dependency review endpoint is not available in this fork.
+      # Keep the upstream gate there and use a fail-closed npm audit comparison
+      # here, including dev/build dependencies and a stricter runtime check.
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        if: github.repository != 'Turtus/desktop-client'
         with:
           fail-on-severity: high
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: github.repository == 'Turtus/desktop-client'
+        with:
+          node-version-file: .tool-versions
+
+      - name: Audit production dependencies
+        if: github.repository == 'Turtus/desktop-client'
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Audit new high and critical findings including build dependencies
+        if: github.repository == 'Turtus/desktop-client'
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          baseline="$(mktemp -d)"
+          git show "$BASE_SHA:package.json" > "$baseline/package.json"
+          git show "$BASE_SHA:package-lock.json" > "$baseline/package-lock.json"
+          # npm audit exits 1 on findings. The comparator requires valid,
+          # complete JSON for both scans rather than ignoring audit failures.
+          (cd "$baseline" && npm audit --json --audit-level=high > "$baseline/before.json") || test "$?" -eq 1
+          npm audit --json --audit-level=high > "$baseline/after.json" || test "$?" -eq 1
+          node scripts/CheckDependencyAudit.mjs "$baseline/before.json" "$baseline/package-lock.json" "$baseline/after.json" package-lock.json
